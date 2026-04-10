@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI ChatBot</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+        }
+
+        .chat-container {
+            width: 420px;
+            height: 650px;
+            margin: 30px auto;
+            background: #1e293b;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-box {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        .message {
+            padding: 10px;
+            margin: 8px;
+            border-radius: 12px;
+            max-width: 75%;
+            word-wrap: break-word;
+        }
+
+        .user {
+            background: #3b82f6;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .bot {
+            background: #475569;
+            color: white;
+            margin-right: auto;
+        }
+
+        .admin {
+            background: orange;
+            color: black;
+            margin-right: auto;
+        }
+
+        .input-box {
+            display: flex;
+            padding: 10px;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+        }
+
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-box" id="chat"></div>
+
+    <div class="input-box">
+        <input type="text" id="message" placeholder="Введите сообщение...">
+        <button onclick="sendMessage()">➤</button>
+    </div>
+</div>
+
+<script>
+let lastCount = 0;
+
+function renderMessages(messages) {
+    let chat = document.getElementById("chat");
+    chat.innerHTML = "";
+
+    messages.forEach(item => {
+        let sender = item[0];
+        let text = item[1];
+
+        let cls = "bot";
+        if (sender === "Ты") cls = "user";
+        if (sender === "Админ") cls = "admin";
+
+        chat.innerHTML += `<div class="message ${cls}">${sender}: ${text}</div>`;
+    });
+
+    chat.scrollTop = chat.scrollHeight;
+    lastCount = messages.length;
+}
+
+function loadMessages() {
+    fetch("/messages")
+        .then(res => res.json())
+        .then(data => {
+            if (data.length !== lastCount) {
+                renderMessages(data);
+            }
+        });
+}
+
+function sendMessage() {
+    let input = document.getElementById("message");
+    let message = input.value.trim();
+
+    if (!message) return;
+
+    fetch("/send", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "message=" + encodeURIComponent(message)
+    })
+    .then(res => res.json())
+    .then(() => {
+        input.value = "";
+        loadMessages();
+    });
+}
+
+setInterval(loadMessages, 2000);
+loadMessages();
+</script>
+
+</body>
+</html>
