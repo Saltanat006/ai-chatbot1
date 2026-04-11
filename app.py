@@ -7,7 +7,6 @@ app.secret_key = "secret123"
 
 chat_history = []
 unanswered = []
-admin_replies = []
 
 ADMIN_PASSWORD = "admin123"
 
@@ -32,7 +31,8 @@ def send():
     chat_history.append(("Бот", response))
 
     if "не знаю точного ответа" in response.lower():
-        unanswered.append(user_input)
+        if user_input not in unanswered:
+            unanswered.append(user_input)
 
     return jsonify({"ok": True})
 
@@ -46,7 +46,6 @@ def admin():
         answer = request.form["answer"].strip()
 
         if answer:
-            admin_replies.append((question, answer))
             chat_history.append(("Админ", answer))
 
         if question in unanswered:
@@ -65,9 +64,6 @@ def login():
             return redirect("/admin")
     return render_template("login.html")
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port, debug=True)
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
