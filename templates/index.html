@@ -1,81 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI ChatBot</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+        }
+
+        .chat {
+            width: 400px;
+            margin: 50px auto;
+            background: #1e293b;
+            padding: 10px;
+            border-radius: 10px;
+            color: white;
+        }
+
+        .msg {
+            margin: 5px;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .user {
+            background: #3b82f6;
+            text-align: right;
+        }
+
+        .bot {
+            background: #475569;
+        }
+
+        input {
+            width: 70%;
+            padding: 8px;
+        }
+
+        button {
+            padding: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat">
+    <div id="messages"></div>
+
+    <input id="text" placeholder="Введите сообщение">
+    <button onclick="send()">Отправить</button>
+</div>
+
 <script>
-let chat = JSON.parse(localStorage.getItem("chat")) || [];
-
-function renderMessages() {
-    const chatBox = document.getElementById("chat");
-    chatBox.innerHTML = "";
-
-    chat.forEach(item => {
-        let cls = "bot";
-        if (item.sender === "Ты") cls = "user";
-        if (item.sender === "Админ") cls = "admin";
-
-        chatBox.innerHTML += `<div class="message ${cls}">${item.sender}: ${item.text}</div>`;
+function load() {
+    fetch("/messages")
+    .then(r => r.json())
+    .then(data => {
+        let html = "";
+        data.forEach(m => {
+            let cls = m.sender === "Ты" ? "user" : "bot";
+            html += `<div class="msg ${cls}">${m.sender}: ${m.text}</div>`;
+        });
+        document.getElementById("messages").innerHTML = html;
     });
-
-    chatBox.scrollTop = chatBox.scrollHeight;
 }
 
-function saveChat() {
-    localStorage.setItem("chat", JSON.stringify(chat));
-}
-
-function sendMessage() {
-    const input = document.getElementById("message");
-    const message = input.value.trim();
-
-    if (!message) return;
-
-    chat.push({ sender: "Ты", text: message });
-    renderMessages();
-    saveChat();
+function send() {
+    let text = document.getElementById("text").value;
 
     fetch("/send", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body: "message=" + encodeURIComponent(message)
+        headers: {"Content-Type": "application/x-www-form-urlencoded"},
+        body: "message=" + encodeURIComponent(text)
     })
-    .then(res => res.json())
     .then(() => {
-        loadMessages();
+        document.getElementById("text").value = "";
+        load();
     });
-
-    input.value = "";
 }
 
-function loadMessages() {
-    fetch("/messages")
-        .then(res => res.json())
-        .then(data => {
-            data.forEach(item => {
-                const exists = chat.some(c => c.text === item.text && c.sender === item.sender);
-                if (!exists) {
-                    chat.push(item);
-                }
-            });
-            renderMessages();
-            saveChat();
-        });
-}
-
-function clearChat() {
-    chat = [];
-    localStorage.removeItem("chat");
-
-    fetch("/clear", { method: "POST" });
-
-    renderMessages();
-}
-
-document.getElementById("message").addEventListener("keypress", function(e) {
-    if (e.key === "Enter") {
-        sendMessage();
-    }
-});
-
-setInterval(loadMessages, 2000);
-
-renderMessages();
+setInterval(load, 2000);
+load();
 </script>
+
+</body>
+</html>
