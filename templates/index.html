@@ -4,8 +4,10 @@
     <title>AI ChatBot</title>
     <style>
         body {
-            font-family: Arial;
+            font-family: Arial, sans-serif;
             background: #0f172a;
+            margin: 0;
+            padding: 0;
         }
 
         .chat-container {
@@ -16,6 +18,16 @@
             border-radius: 20px;
             display: flex;
             flex-direction: column;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .header {
+            padding: 16px;
+            color: white;
+            text-align: center;
+            font-weight: bold;
+            background: #334155;
+            border-radius: 20px 20px 0 0;
         }
 
         .chat-box {
@@ -25,11 +37,12 @@
         }
 
         .message {
-            padding: 10px;
-            margin: 8px;
+            padding: 10px 12px;
+            margin: 8px 0;
             border-radius: 12px;
-            max-width: 75%;
+            max-width: 78%;
             word-wrap: break-word;
+            line-height: 1.4;
         }
 
         .user {
@@ -45,16 +58,12 @@
             margin-right: auto;
         }
 
-        .admin {
-            background: orange;
-            color: black;
-            margin-right: auto;
-        }
-
         .input-box {
             display: flex;
+            gap: 8px;
             padding: 10px;
-            gap: 10px;
+            background: #334155;
+            border-radius: 0 0 20px 20px;
         }
 
         input {
@@ -62,6 +71,8 @@
             padding: 10px;
             border-radius: 10px;
             border: none;
+            outline: none;
+            font-size: 14px;
         }
 
         button {
@@ -69,17 +80,30 @@
             border: none;
             border-radius: 10px;
             cursor: pointer;
+            font-size: 14px;
+        }
+
+        .send-btn {
+            background: #22c55e;
+            color: white;
+        }
+
+        .clear-btn {
+            background: #ef4444;
+            color: white;
         }
     </style>
 </head>
 <body>
 
 <div class="chat-container">
+    <div class="header">AI Student Assistant</div>
     <div class="chat-box" id="chat"></div>
 
     <div class="input-box">
         <input type="text" id="message" placeholder="Введите сообщение...">
-        <button onclick="sendMessage()">➤</button>
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+        <button class="clear-btn" onclick="clearChat()">✕</button>
     </div>
 </div>
 
@@ -87,18 +111,12 @@
 let lastCount = 0;
 
 function renderMessages(messages) {
-    let chat = document.getElementById("chat");
+    const chat = document.getElementById("chat");
     chat.innerHTML = "";
 
     messages.forEach(item => {
-        let sender = item[0];
-        let text = item[1];
-
-        let cls = "bot";
-        if (sender === "Ты") cls = "user";
-        if (sender === "Админ") cls = "admin";
-
-        chat.innerHTML += `<div class="message ${cls}">${sender}: ${text}</div>`;
+        const cls = item.sender === "Ты" ? "user" : "bot";
+        chat.innerHTML += `<div class="message ${cls}">${item.sender}: ${item.text}</div>`;
     });
 
     chat.scrollTop = chat.scrollHeight;
@@ -116,8 +134,8 @@ function loadMessages() {
 }
 
 function sendMessage() {
-    let input = document.getElementById("message");
-    let message = input.value.trim();
+    const input = document.getElementById("message");
+    const message = input.value.trim();
 
     if (!message) return;
 
@@ -134,6 +152,22 @@ function sendMessage() {
         loadMessages();
     });
 }
+
+function clearChat() {
+    fetch("/clear", {
+        method: "POST"
+    })
+    .then(res => res.json())
+    .then(() => {
+        loadMessages();
+    });
+}
+
+document.getElementById("message").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        sendMessage();
+    }
+});
 
 setInterval(loadMessages, 2000);
 loadMessages();
