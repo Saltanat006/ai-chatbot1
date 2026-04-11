@@ -1,20 +1,30 @@
 from flask import Flask, render_template, request, redirect, session, jsonify
 from bot import get_response
 import os
+import uuid
 
 app = Flask(__name__)
 app.secret_key = "secret123"
 
 ADMIN_PASSWORD = "admin123"
 unanswered = []
+user_chats = {}
+
+def get_user_id():
+    if "user_id" not in session:
+        session["user_id"] = str(uuid.uuid4())
+        session.modified = True
+    return session["user_id"]
 
 def get_user_chat():
-    if "chat_history" not in session:
-        session["chat_history"] = []
-    return session["chat_history"]
+    user_id = get_user_id()
+    if user_id not in user_chats:
+        user_chats[user_id] = []
+    return user_chats[user_id]
 
 @app.route("/")
 def index():
+    get_user_id()
     return render_template("index.html")
 
 @app.route("/messages")
@@ -35,19 +45,18 @@ def send():
     response = get_response(user_input)
     chat_history.append({"sender": "Бот", "text": response})
 
-    session["chat_history"] = chat_history
-    session.modified = True
-
     if "не знаю точного ответа" in response.lower():
-        if user_input not in unanswered:
-            unanswered.append(user_input)
+        unanswered.append({
+            "user_id": get_user_id(),
+            "question": user_input
+        })
 
     return jsonify({"ok": True})
 
 @app.route("/clear", methods=["POST"])
 def clear():
-    session["chat_history"] = []
-    session.modified = True
+    user_id = get_user_id()
+    user_chats[user_id] = []
     return jsonify({"ok": True})
 
 @app.route("/login", methods=["GET", "POST"])
@@ -56,6 +65,7 @@ def login():
         password = request.form["password"]
         if password == ADMIN_PASSWORD:
             session["admin"] = True
+            session.modified = True
             return redirect("/admin")
     return render_template("login.html")
 
@@ -65,11 +75,16 @@ def admin():
         return redirect("/login")
 
     if request.method == "POST":
+        user_id = request.form["user_id"]
         question = request.form["question"]
         answer = request.form["answer"].strip()
 
-        if question in unanswered:
-            unanswered.remove(question)
+        if user_id in user_chats and answer:
+            user_chats[user_id].append({"sender": "Админ", "text": answer})
+
+        for item in unanswered[:]:
+            if item["user_id"] == user_id and item["question"] == question:
+                unanswered.remove(item)
 
         return redirect("/admin")
 
@@ -78,6 +93,7 @@ def admin():
 @app.route("/logout")
 def logout():
     session.pop("admin", None)
+    session.modified = True
     return redirect("/login")
 
 if __name__ == "__main__":
