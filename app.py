@@ -7,8 +7,8 @@ app = Flask(__name__)
 app.secret_key = "secret123"
 
 ADMIN_PASSWORD = "admin123"
-unanswered = []
 user_chats = {}
+unanswered = []
 
 def get_user_id():
     if "user_id" not in session:
@@ -29,7 +29,10 @@ def index():
 
 @app.route("/messages")
 def messages():
-    return jsonify(get_user_chat())
+    user_id = get_user_id()
+    if user_id not in user_chats:
+        user_chats[user_id] = []
+    return jsonify(user_chats[user_id])
 
 @app.route("/send", methods=["POST"])
 def send():
@@ -38,18 +41,28 @@ def send():
     if not user_input:
         return jsonify({"error": "empty"}), 400
 
-    chat_history = get_user_chat()
+    user_id = get_user_id()
 
-    chat_history.append({"sender": "Ты", "text": user_input})
+    if user_id not in user_chats:
+        user_chats[user_id] = []
+
+    user_chats[user_id].append({"sender": "Ты", "text": user_input})
 
     response = get_response(user_input)
-    chat_history.append({"sender": "Бот", "text": response})
+    user_chats[user_id].append({"sender": "Бот", "text": response})
 
     if "не знаю точного ответа" in response.lower():
-        unanswered.append({
-            "user_id": get_user_id(),
-            "question": user_input
-        })
+        already_exists = False
+        for item in unanswered:
+            if item["user_id"] == user_id and item["question"] == user_input:
+                already_exists = True
+                break
+
+        if not already_exists:
+            unanswered.append({
+                "user_id": user_id,
+                "question": user_input
+            })
 
     return jsonify({"ok": True})
 
@@ -79,12 +92,19 @@ def admin():
         question = request.form["question"]
         answer = request.form["answer"].strip()
 
-        if user_id in user_chats and answer:
-            user_chats[user_id].append({"sender": "Админ", "text": answer})
+        if user_id not in user_chats:
+            user_chats[user_id] = []
 
-        for item in unanswered[:]:
-            if item["user_id"] == user_id and item["question"] == question:
-                unanswered.remove(item)
+        if answer:
+            user_chats[user_id].append({
+                "sender": "Админ",
+                "text": answer
+            })
+
+        unanswered[:] = [
+            item for item in unanswered
+            if not (item["user_id"] == user_id and item["question"] == question)
+        ]
 
         return redirect("/admin")
 
