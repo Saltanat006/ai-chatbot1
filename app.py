@@ -5,10 +5,13 @@ import os
 app = Flask(__name__)
 app.secret_key = "secret123"
 
-chat_history = []
+ADMIN_PASSWORD = "admin123"
 unanswered = []
 
-ADMIN_PASSWORD = "admin123"
+def get_user_chat():
+    if "chat_history" not in session:
+        session["chat_history"] = []
+    return session["chat_history"]
 
 @app.route("/")
 def index():
@@ -16,7 +19,7 @@ def index():
 
 @app.route("/messages")
 def messages():
-    return jsonify(chat_history)
+    return jsonify(get_user_chat())
 
 @app.route("/send", methods=["POST"])
 def send():
@@ -25,16 +28,36 @@ def send():
     if not user_input:
         return jsonify({"error": "empty"}), 400
 
-    chat_history.append(("Ты", user_input))
+    chat_history = get_user_chat()
+
+    chat_history.append({"sender": "Ты", "text": user_input})
 
     response = get_response(user_input)
-    chat_history.append(("Бот", response))
+    chat_history.append({"sender": "Бот", "text": response})
+
+    session["chat_history"] = chat_history
+    session.modified = True
 
     if "не знаю точного ответа" in response.lower():
         if user_input not in unanswered:
             unanswered.append(user_input)
 
     return jsonify({"ok": True})
+
+@app.route("/clear", methods=["POST"])
+def clear():
+    session["chat_history"] = []
+    session.modified = True
+    return jsonify({"ok": True})
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        password = request.form["password"]
+        if password == ADMIN_PASSWORD:
+            session["admin"] = True
+            return redirect("/admin")
+    return render_template("login.html")
 
 @app.route("/admin", methods=["GET", "POST"])
 def admin():
@@ -45,9 +68,6 @@ def admin():
         question = request.form["question"]
         answer = request.form["answer"].strip()
 
-        if answer:
-            chat_history.append(("Админ", answer))
-
         if question in unanswered:
             unanswered.remove(question)
 
@@ -55,14 +75,10 @@ def admin():
 
     return render_template("admin.html", questions=unanswered)
 
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        password = request.form["password"]
-        if password == ADMIN_PASSWORD:
-            session["admin"] = True
-            return redirect("/admin")
-    return render_template("login.html")
+@app.route("/logout")
+def logout():
+    session.pop("admin", None)
+    return redirect("/login")
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
