@@ -7,10 +7,11 @@
     <h2>Неотвеченные вопросы</h2>
 
     {% if questions %}
-        {% for q in questions %}
+        {% for item in questions %}
         <form method="post" style="margin-bottom:20px;">
-            <p>{{ q }}</p>
-            <input type="hidden" name="question" value="{{ q }}">
+            <p><b>Вопрос:</b> {{ item.question }}</p>
+            <input type="hidden" name="user_id" value="{{ item.user_id }}">
+            <input type="hidden" name="question" value="{{ item.question }}">
             <input type="text" name="answer" placeholder="Введите ответ" required style="width:400px;padding:8px;">
             <button type="submit" style="padding:8px 12px;">Ответить</button>
         </form>
