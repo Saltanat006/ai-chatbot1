@@ -58,6 +58,12 @@
             margin-right: auto;
         }
 
+        .admin {
+            background: orange;
+            color: black;
+            margin-right: auto;
+        }
+
         .input-box {
             display: flex;
             gap: 8px;
@@ -108,27 +114,31 @@
 </div>
 
 <script>
-let lastCount = 0;
+let lastData = "";
 
 function renderMessages(messages) {
     const chat = document.getElementById("chat");
     chat.innerHTML = "";
 
     messages.forEach(item => {
-        const cls = item.sender === "Ты" ? "user" : "bot";
+        let cls = "bot";
+        if (item.sender === "Ты") cls = "user";
+        if (item.sender === "Админ") cls = "admin";
+
         chat.innerHTML += `<div class="message ${cls}">${item.sender}: ${item.text}</div>`;
     });
 
     chat.scrollTop = chat.scrollHeight;
-    lastCount = messages.length;
 }
 
 function loadMessages() {
     fetch("/messages")
         .then(res => res.json())
         .then(data => {
-            if (data.length !== lastCount) {
+            const serialized = JSON.stringify(data);
+            if (serialized !== lastData) {
                 renderMessages(data);
+                lastData = serialized;
             }
         });
 }
