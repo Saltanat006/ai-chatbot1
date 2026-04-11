@@ -3,16 +3,23 @@
 <head>
     <title>Admin Panel</title>
 </head>
-<body style="background:#111;color:white;font-family:Arial;">
+<body style="background:#111;color:white;font-family:Arial;padding:30px;">
     <h2>Неотвеченные вопросы</h2>
 
-    {% for q in questions %}
-    <form method="post" style="margin-bottom:20px;">
-        <p>{{ q }}</p>
-        <input type="hidden" name="question" value="{{ q }}">
-        <input type="text" name="answer" placeholder="Введите ответ" required style="width:400px;padding:8px;">
-        <button type="submit">Ответить</button>
-    </form>
-    {% endfor %}
+    {% if questions %}
+        {% for q in questions %}
+        <form method="post" style="margin-bottom:20px;">
+            <p>{{ q }}</p>
+            <input type="hidden" name="question" value="{{ q }}">
+            <input type="text" name="answer" placeholder="Введите ответ" required style="width:400px;padding:8px;">
+            <button type="submit" style="padding:8px 12px;">Ответить</button>
+        </form>
+        {% endfor %}
+    {% else %}
+        <p>Пока нет новых вопросов.</p>
+    {% endif %}
+
+    <br>
+    <a href="/logout" style="color:#60a5fa;">Выйти</a>
 </body>
 </html>
