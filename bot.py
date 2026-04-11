@@ -27,6 +27,19 @@ model.fit(X_vec, y)
 def get_response(text):
     cleaned = clean_text(text)
 
+    if cleaned == "привет":
+        return "Здравствуйте! 👋 Чем я могу вам помочь?"
+    if cleaned == "здравствуйте":
+        return "Здравствуйте! 👋 Задайте ваш вопрос, и я постараюсь помочь."
+    if cleaned == "добрый день":
+        return "Добрый день! 😊 Чем могу быть полезен?"
+    if cleaned == "салам":
+        return "Здравствуйте! 👋 Чем я могу вам помочь?"
+    if cleaned == "спасибо":
+        return "Пожалуйста! 😊 Обращайтесь, если будут ещё вопросы."
+    if cleaned == "пока" or cleaned == "до свидания":
+        return "До свидания! 👋 Хорошего дня!"
+
     if cleaned in question_answer_map:
         return question_answer_map[cleaned]
 
@@ -34,7 +47,7 @@ def get_response(text):
     probs = model.predict_proba(text_vec)[0]
     max_prob = max(probs)
 
-    if max_prob < 0.05:
+    if max_prob < 0.35:
         return "Я не знаю точного ответа. Сейчас свяжу вас с администратором."
 
     return model.predict(text_vec)[0]
